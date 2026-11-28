@@ -1,0 +1,116 @@
+name: platform
+
+x-node: &node
+  build:
+    context: .
+    dockerfile: docker/dev.Dockerfile
+  image: platform-node-dev
+  working_dir: /app
+  volumes:
+    - .:/app
+    - node_modules:/app/node_modules
+    - api_node_modules:/app/apps/api/node_modules
+    - web_node_modules:/app/apps/web/node_modules
+    - shared_node_modules:/app/packages/shared/node_modules
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      - "127.0.0.1:${DB_HOST_PORT:-5440}:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # One-shot installer: avoids api and web racing to write the same node_modules volume
+  deps:
+    <<: *node
+    command: pnpm install
+    restart: "no"
+
+  api:
+    <<: *node
+    command: pnpm --filter @platform/api dev
+    env_file: .env.development
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}?schema=public&connection_limit=10&pool_timeout=20
+    ports:
+      - "127.0.0.1:${API_HOST_PORT:-3101}:3001"
+      - "127.0.0.1:${STUDIO_HOST_PORT:-5560}:5555"
+    depends_on:
+      db:
+        condition: service_healthy
+      deps:
+        condition: service_completed_successfully
+
+  seed:
+    <<: *node
+    profiles: ["seed"]
+    command: pnpm --filter @platform/api db:seed
+    env_file:
+      - path: .env.development
+      - path: .env.bootstrap
+        required: false
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}?schema=public&connection_limit=10&pool_timeout=20
+    depends_on:
+      db:
+        condition: service_healthy
+      deps:
+        condition: service_completed_successfully
+
+  web:
+    <<: *node
+    command: pnpm --filter @platform/web dev
+    environment:
+      NODE_ENV: ${NODE_ENV}
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}
+      API_INTERNAL_URL: ${API_INTERNAL_URL}
+    ports:
+      - "127.0.0.1:${WEB_HOST_PORT:-3100}:3000"
+    depends_on:
+      deps:
+        condition: service_completed_successfully
+
+  integration-db:
+    profiles: ["testing"]
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: platform_test
+      POSTGRES_PASSWORD: platform_test
+      POSTGRES_DB: platform_test
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  integration:
+    <<: *node
+    profiles: ["testing"]
+    command:
+      - sh
+      - -c
+      - pnpm --filter @platform/api db:deploy && pnpm --filter @platform/api test:integration
+    environment:
+      DATABASE_URL: postgresql://platform_test:platform_test@integration-db:5432/platform_test?schema=public&connection_limit=4&pool_timeout=20
+    depends_on:
+      integration-db:
+        condition: service_healthy
+
+volumes:
+  db_data:
+  node_modules:
+  api_node_modules:
+  web_node_modules:
+  shared_node_modules:
