@@ -27,14 +27,20 @@ Base arquitectónica lista para producción local orientada al desarrollo de MVP
 
 ## Quick Start (Paso a Paso)
 
-### 1. Generar los archivos de entorno
+### 1. Generar los archivos de entorno (aislados por proyecto)
 
 ```bash
 make env
 make bootstrap-env
 ```
 
-- `make env` crea `.env.development` a partir de `.env.example` (permisos `600`). Editá `JWT_SECRET` con un valor aleatorio seguro (`openssl rand -base64 48`, mínimo 32 caracteres).
+- `make env` (que también se ejecuta automáticamente en el primer `make setup` o `make dev` si aún no existe `.env.development`) lanza el asistente `scripts/init-env.sh`:
+  - Toma por defecto el nombre de la carpeta actual para `COMPOSE_PROJECT_NAME` (aislando contenedores, red, imagen y el volumen PostgreSQL `<proyecto>_db_data` cuando clonás este boilerplate en otra carpeta).
+  - Pregunta interactivamente el nombre visible (`NEXT_PUBLIC_APP_NAME`) y los puertos de host (`WEB_HOST_PORT`, `API_HOST_PORT`, `DB_HOST_PORT`, `STUDIO_HOST_PORT`), o acepta parámetros directos por CLI:
+    ```bash
+    make env PROJECT_NAME=mi_saas APP_NAME="Mi SaaS" WEB_PORT=3200 API_PORT=3201 DB_PORT=5441 STUDIO_PORT=5561
+    ```
+  - Autogenera credenciales locales aleatorias seguras (`JWT_SECRET` y `POSTGRES_PASSWORD`) con permisos `600`. Si más adelante necesitás reconfigurarlo, ejecutá `make configure`.
 - `make bootstrap-env` crea `.env.bootstrap` a partir de `.env.bootstrap.example` (permisos `600`).
 
 ### 2. Configurar `.env.bootstrap`

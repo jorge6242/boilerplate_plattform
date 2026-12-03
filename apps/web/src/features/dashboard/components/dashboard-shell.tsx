@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { getAppName } from "@/shared/config/app-config";
 import { NavLink } from "@/shared/ui/nav-link";
 
 import type { AuthSession } from "../../auth/services/auth.service";
@@ -24,7 +25,7 @@ export function DashboardShell({
   return (
     <div className="dashboard-shell">
       <aside className="sidebar">
-        <p className="eyebrow sidebar-brand">ERP Demo</p>
+        <p className="eyebrow sidebar-brand">{getAppName()}</p>
         <nav aria-label="Administración" className="sidebar-nav">
           {items.map(({ href, label, exact }) => (
             <NavLink key={href} href={href} exact={exact}>

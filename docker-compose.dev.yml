@@ -1,10 +1,10 @@
-name: platform
+name: ${COMPOSE_PROJECT_NAME:-platform}
 
 x-node: &node
   build:
     context: .
     dockerfile: docker/dev.Dockerfile
-  image: platform-node-dev
+  image: ${COMPOSE_PROJECT_NAME:-platform}-node-dev
   working_dir: /app
   volumes:
     - .:/app
@@ -72,6 +72,7 @@ services:
     command: pnpm --filter @platform/web dev
     environment:
       NODE_ENV: ${NODE_ENV}
+      NEXT_PUBLIC_APP_NAME: ${NEXT_PUBLIC_APP_NAME:-Initial Platform}
       NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}
       API_INTERNAL_URL: ${API_INTERNAL_URL}
     ports:

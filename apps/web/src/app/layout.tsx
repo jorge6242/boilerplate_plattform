@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
+import { getAppName } from "@/shared/config/app-config";
 import { QueryProvider } from "@/shared/providers/query-provider";
 
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "ERP Demo",
+  title: getAppName(),
   description: "Plataforma de gestión multi-tenant",
 };
 

@@ -1,15 +1,17 @@
 COMPOSE := docker compose --env-file .env.development -f docker-compose.dev.yml
 
-.PHONY: help env bootstrap-env setup dev down down-v logs logs-web shell-api shell-web shell-db \
+.PHONY: help env configure bootstrap-env setup dev down down-v logs logs-web shell-api shell-web shell-db \
 	deps-sync test-api test-api-integration typecheck-api lint-api db-generate db-migrate db-deploy db-seed db-reset-admin-password db-studio wait-db wait-api \
 	test-web typecheck-web lint-web
 
 help: ## List available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-12s %s\n", $$1, $$2}'
 
-env: ## Create .env.development from .env.example if missing
-	@test -f .env.development || (cp .env.example .env.development && echo "Created .env.development — change JWT_SECRET")
-	@chmod 600 .env.development
+env: ## Initialize .env.development once (interactive wizard or PROJECT_NAME/APP_NAME/WEB_PORT/API_PORT/DB_PORT/STUDIO_PORT)
+	@PROJECT_NAME="$(PROJECT_NAME)" APP_NAME="$(APP_NAME)" WEB_PORT="$(WEB_PORT)" API_PORT="$(API_PORT)" DB_PORT="$(DB_PORT)" STUDIO_PORT="$(STUDIO_PORT)" ./scripts/init-env.sh
+
+configure: ## Reconfigure project identity and host ports in .env.development
+	@PROJECT_NAME="$(PROJECT_NAME)" APP_NAME="$(APP_NAME)" WEB_PORT="$(WEB_PORT)" API_PORT="$(API_PORT)" DB_PORT="$(DB_PORT)" STUDIO_PORT="$(STUDIO_PORT)" ./scripts/init-env.sh --force
 
 bootstrap-env: ## Create the private one-shot seed environment if missing
 	@test -f .env.bootstrap || (cp .env.bootstrap.example .env.bootstrap && chmod 600 .env.bootstrap && echo "Created .env.bootstrap — replace documented placeholders")
